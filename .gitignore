@@ -13,4 +13,5 @@ wheels/
 # Project outputs
 audio/
 transcripts/
+trascribe_list.txt
 yt-dlp.exe
