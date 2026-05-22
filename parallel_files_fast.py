@@ -31,7 +31,7 @@ import torch
 from faster_whisper import WhisperModel
 
 # ─── CONFIG ───────────────────────────────────────────────────────────────────
-MODEL        = "large-v3-turbo"   # tiny | base | small | medium | large-v3
+MODEL        = "large-v3"   # tiny | base | small | medium | large-v3 | large-v3-turbo
 COMPUTE_TYPE = "int8"     # int8 (~1.5 GB VRAM) | float16 (~2.5 GB) | float32 (CPU)
 DEVICE       = "cuda" if torch.cuda.is_available() else "cpu"
 WORKERS      = 2          # parallel threads for downloading in batch mode
@@ -45,7 +45,7 @@ BEAM_SIZE    = 5          # higher = more accurate, slower
 OUTPUT_DIR.mkdir(exist_ok=True)
 AUDIO_DIR.mkdir(exist_ok=True)
 
-LOG_FILE = Path("transcribing_log.txt")
+LOG_FILE = OUTPUT_DIR / "transcribing_log.txt"
 
 # Transcription runs sequentially to avoid VRAM overflow —
 # only downloads run in parallel.
