@@ -9,6 +9,13 @@ wheels/
 # Virtual environments
 .venv
 .env
+.env.*
+
+# Credentials / secrets
+*.pem
+*.key
+secrets.json
+secrets*.json
 
 # Project outputs
 audio/

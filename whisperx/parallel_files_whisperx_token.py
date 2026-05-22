@@ -111,7 +111,9 @@ def get_video_info(url: str) -> dict:
         return {"id": data.get("id", ""), "title": data.get("title", "video")}
     except Exception as e:
         log(f"Could not fetch video info: {e}")
-        video_id = url.split("v=")[-1].split("&")[0] if "v=" in url else "video"
+        video_id = sanitize_filename(
+            url.split("v=")[-1].split("&")[0] if "v=" in url else "video"
+        )
         return {"id": video_id, "title": video_id}
 
 
