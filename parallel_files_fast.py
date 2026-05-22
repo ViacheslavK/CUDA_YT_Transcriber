@@ -31,13 +31,13 @@ import torch
 from faster_whisper import WhisperModel
 
 # ─── CONFIG ───────────────────────────────────────────────────────────────────
-MODEL        = "large-v3"   # tiny | base | small | medium | large-v3 | large-v3-turbo
+MODEL        = "large-v3-turbo"   # tiny | base | small | medium | large-v3 | large-v3-turbo
 COMPUTE_TYPE = "int8"     # int8 (~1.5 GB VRAM) | float16 (~2.5 GB) | float32 (CPU)
 DEVICE       = "cuda" if torch.cuda.is_available() else "cpu"
 WORKERS      = 2          # parallel threads for downloading in batch mode
 OUTPUT_DIR   = Path("transcripts")
 AUDIO_DIR    = Path("audio")
-KEEP_AUDIO   = True      # delete MP3 after transcription?
+KEEP_AUDIO   = False      # delete MP3 after transcription?
 LANGUAGE     = "ru"       # None = auto-detect
 BEAM_SIZE    = 5          # higher = more accurate, slower
 # ──────────────────────────────────────────────────────────────────────────────
