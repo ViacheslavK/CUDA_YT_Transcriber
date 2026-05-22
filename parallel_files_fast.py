@@ -45,10 +45,40 @@ BEAM_SIZE    = 5          # higher = more accurate, slower
 OUTPUT_DIR.mkdir(exist_ok=True)
 AUDIO_DIR.mkdir(exist_ok=True)
 
+LOG_FILE = Path("transcribing_log.txt")
+
 # Transcription runs sequentially to avoid VRAM overflow —
 # only downloads run in parallel.
 _transcribe_lock = threading.Lock()
 _print_lock      = threading.Lock()
+_log_lock        = threading.Lock()
+
+
+def log_event(event: str) -> None:
+    """Append a timestamped event line to transcribing_log.txt."""
+    with _log_lock:
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(event + "\n")
+            f.flush()
+
+
+def log_start(url: str, out_file: Path) -> None:
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    block = (
+        f"\nstart_time: {ts}  |  file: {out_file.name}  |  url: {url}\n"
+        f"  MODEL        = {MODEL}\n"
+        f"  COMPUTE_TYPE = {COMPUTE_TYPE}\n"
+        f"  DEVICE       = {DEVICE}\n"
+        f"  KEEP_AUDIO   = {KEEP_AUDIO}\n"
+        f"  LANGUAGE     = {LANGUAGE}\n"
+        f"  BEAM_SIZE    = {BEAM_SIZE}\n"
+    )
+    log_event(block)
+
+
+def log_end(out_file: Path) -> None:
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    log_event(f"end_time:   {ts}  |  file: {out_file.name}\n")
 
 
 def log(msg: str, prefix: str = "") -> None:
@@ -101,6 +131,7 @@ def transcribe_audio(
     audio_path: Path,
     model: WhisperModel,
     title: str,
+    url: str,
     prefix: str = "",
 ) -> str | None:
     """
@@ -112,6 +143,7 @@ def transcribe_audio(
     out_file   = OUTPUT_DIR / f"{safe_title}.txt"
 
     log(f"Transcribing: {audio_path.name}  [{DEVICE.upper()} / {COMPUTE_TYPE}]", prefix)
+    log_start(url, out_file)
 
     # Transcription is serialized — only one at a time to protect VRAM
     with _transcribe_lock:
@@ -143,9 +175,11 @@ def transcribe_audio(
 
         except Exception as e:
             log(f"Transcription failed: {e}", prefix)
+            log_end(out_file)
             return None
 
     log(f"Saved → {out_file}", prefix)
+    log_end(out_file)
     return str(out_file)
 
 
@@ -181,7 +215,7 @@ def process_url(url: str, model: WhisperModel, prefix: str = "") -> bool:
         log(f"Audio already exists: {audio_path}", prefix)
 
     # 4. Transcribe
-    result = transcribe_audio(audio_path, model, title, prefix)
+    result = transcribe_audio(audio_path, model, title, url, prefix)
 
     # 5. Cleanup audio
     if not KEEP_AUDIO and audio_path.exists():
