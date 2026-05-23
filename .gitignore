@@ -20,5 +20,5 @@ secrets*.json
 # Project outputs
 audio/
 transcripts/
-trascribe_list.txt
+trascribe_list.*
 yt-dlp.exe
