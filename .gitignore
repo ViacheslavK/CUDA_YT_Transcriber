@@ -22,3 +22,6 @@ audio/
 transcripts/
 trascribe_list.*
 yt-dlp.exe
+
+# CodeGraph index
+.codegraph/

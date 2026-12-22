@@ -13,7 +13,7 @@ Downloads audio, transcribes with Whisper, saves a clean `.txt` per video — na
 - Streaming write — transcript is flushed to disk segment-by-segment, not only at the end
 - VAD filter — silence is skipped automatically
 - Skip already-transcribed videos on re-run
-- Parallel downloads in batch mode; transcription is intentionally sequential (see [Performance](#performance))
+- Optional parallel downloads in batch mode (`WORKERS` > 1); transcription is intentionally sequential (see [Performance](#performance))
 
 ---
 
@@ -56,6 +56,8 @@ python -c "import torch; print(torch.cuda.is_available())"
 
 > **Note:** PyTorch download is ~2.5 GB — this is normal.
 
+If you use [uv](https://docs.astral.sh/uv/), `uv sync` installs the same dependencies from `pyproject.toml`.
+
 ---
 
 ## Usage
@@ -81,7 +83,9 @@ https://www.youtube.com/watch?v=bbb
 # lines starting with # are ignored
 ```
 
-Output transcripts are saved to `transcripts/<video title>.txt`.
+Output transcripts are saved to `transcripts/<video title>.txt` (characters that are unsafe in file names become `_`).
+Start and end times, the URL and the settings of each run are appended to `transcripts/transcribing_log.txt`.
+Paths are relative to the folder you run the script from.
 
 ---
 
@@ -105,16 +109,18 @@ Edit the `CONFIG` block at the top of `parallel_files_fast.py`:
 
 ## Model Selection
 
-| Model | Size | VRAM (int8) | Relative speed | Quality |
+| Model | Parameters | Download size | Relative speed | Notes |
 |---|---|---|---|---|
-| `tiny` | 39 MB | ~0.5 GB | ⚡⚡⚡⚡⚡ | ★★☆☆☆ |
-| `base` | 74 MB | ~0.7 GB | ⚡⚡⚡⚡ | ★★★☆☆ |
-| `small` | 244 MB | ~1.0 GB | ⚡⚡⚡ | ★★★★☆ |
-| `medium` | 769 MB | ~1.5 GB | ⚡⚡ | ★★★★★ |
-| `large-v3` | 1.5 GB | ~3.0 GB | ⚡ | ★★★★★+ |
-| `large-v3-turbo` | ~2.0 GB | ~3.5 GB | ⚡ | ★★★★★+ |
+| `tiny` | 39 M | ~75 MB | ~10x | Fastest, least accurate |
+| `base` | 74 M | ~145 MB | ~7x | |
+| `small` | 244 M | ~484 MB | ~4x | |
+| `medium` | 769 M | ~1.5 GB | ~2x | Default in `parallel_files_whisperx.py` |
+| `large-v3` | 1.55 B | ~3.1 GB | 1x | Most accurate, slowest |
+| `large-v3-turbo` | 809 M | ~1.6 GB | ~8x | **Default.** Close to `large-v3` accuracy, much faster |
 
-**Recommended for RTX 3050 (4 GB VRAM):** `medium` with `int8` — fits comfortably, excellent quality.
+Relative speed is OpenAI's [published figure](https://github.com/openai/whisper#available-models-and-languages) (English speech on an A100), so expect different numbers on your hardware.
+
+**Recommended for RTX 3050 (4 GB VRAM):** `large-v3-turbo` with `int8`. On the same video it took about 6 minutes, against 41 minutes for `large-v3`.
 
 ---
 
@@ -127,7 +133,7 @@ Edit the `CONFIG` block at the top of `parallel_files_fast.py`:
 | CUDA (GPU) vs CPU | **10–20x** | Biggest single improvement |
 | `faster-whisper` vs `openai-whisper` | **2–4x** | Same model, faster engine |
 | `int8` vs `float32` | **1.5–2x** | Lower VRAM, minimal quality loss |
-| `small` vs `medium` | **3x** | Noticeable quality drop for non-English |
+| `large-v3-turbo` vs `large-v3` | **~7x** | Measured on an RTX 3050 Laptop GPU with `int8`; minimal accuracy loss according to OpenAI |
 
 ### Parallelism in batch mode
 
@@ -151,10 +157,13 @@ On CPU, `openai-whisper` uses FP32 by default, which is slow and does not benefi
 YT_Transcriber/
 ├── .venv/              # virtual environment (not committed to git)
 ├── audio/              # temporary MP3 downloads (auto-deleted by default)
-├── transcripts/        # output .txt files
+├── transcripts/        # output .txt files + transcribing_log.txt
 ├── whisperx/           # WhisperX variants (with/without diarization)
 │   ├── parallel_files_whisperx.py
-│   └── parallel_files_whisperx_token.py
+│   ├── parallel_files_whisperx_token.py
+│   ├── pyproject.toml  # separate environment for speaker labels
+│   └── uv.lock
+├── .env                # HF_TOKEN (not committed to git)
 ├── parallel_files_fast.py   # main script (faster-whisper)
 ├── links.txt           # optional batch input
 ├── pyproject.toml
@@ -164,16 +173,61 @@ YT_Transcriber/
 
 ---
 
+## WhisperX variants
+
+The scripts in `whisperx/` are alternatives to the main script.
+
+### Speaker labels (diarization)
+
+`parallel_files_whisperx_token.py` marks who is speaking and saves `transcripts/<video title>_speakers.txt`. It has its own environment (`whisperx/pyproject.toml`), because WhisperX needs a newer PyTorch than the main script.
+
+1. Install ffmpeg: `winget install Gyan.FFmpeg.Shared`, then open a new terminal. Install [Node.js](https://nodejs.org/) too if you don't have it: yt-dlp uses it for YouTube. yt-dlp itself comes with this environment.
+2. Accept the terms of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) and create a [Read token](https://huggingface.co/settings/tokens).
+3. Put `HF_TOKEN=hf_...` into a `.env` file in the project root (ignored by git).
+4. Run from the project root (needs [uv](https://docs.astral.sh/uv/); the first run downloads several GB):
+
+```powershell
+uv run --project whisperx python whisperx/parallel_files_whisperx_token.py "https://www.youtube.com/watch?v=VIDEO_ID"
+```
+
+The output has one block per speaker turn:
+
+```
+[0:00:00] SPEAKER_00: ...
+[0:00:12] SPEAKER_01: ...
+```
+
+Speakers are numbered, not named; rename them with find-and-replace. Set `MIN_SPEAKERS` / `MAX_SPEAKERS` in the script if the count comes out wrong.
+
+**Models** (a few GB) are downloaded on the first run to the Hugging Face cache. To keep them off drive C:, set `HF_HOME` once and open a new terminal:
+
+```powershell
+setx HF_HOME D:\ProgramData\huggingface
+```
+
+**Privacy:** audio and transcripts are processed locally. The script turns off pyannote's usage statistics and Hugging Face telemetry.
+
+**Warnings you can ignore:** a long `torchcodec` / `libtorchcodec` message (the script loads audio through ffmpeg instead), and notices about symlinks or `hf_xet`.
+
+### Without speaker labels
+
+`parallel_files_whisperx.py` needs `whisperx` installed, and defaults to the `medium` model with `LANGUAGE = "ru"`.
+
+---
+
 ## Troubleshooting
 
-**`whisper` not found after install**  
+**`ModuleNotFoundError: No module named 'faster_whisper'`**  
 Activate the virtual environment first: `.\.venv\Scripts\activate`
 
 **`Device: CPU` shown at startup despite having a GPU**  
-Check VRAM usage with `nvidia-smi`. Close heavy applications (browser, games) to free VRAM before running. Also verify PyTorch CUDA install: `python -c "import torch; print(torch.cuda.is_available())"`.
+The script picks the device with `torch.cuda.is_available()`, so this usually means a CPU-only PyTorch build. Verify: `python -c "import torch; print(torch.cuda.is_available())"`, and reinstall with the CUDA index URL above if it prints `False`.
+
+**Out-of-memory error on GPU**  
+Check VRAM usage with `nvidia-smi`, close heavy applications (browser, games), or use a smaller model.
 
 **Garbled output / UnicodeEncodeError in PowerShell**  
 Do not pipe output through `Tee-Object` with Cyrillic content — PowerShell uses `cp1252` by default. The transcript file itself is always saved as UTF-8. To fix the console: `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8`.
 
 **`ffmpeg` not found**  
-Install via `winget install ffmpeg` or download from [ffmpeg.org](https://ffmpeg.org/download.html) and add to `PATH`.
+Install via `winget install Gyan.FFmpeg.Shared` or download from [ffmpeg.org](https://ffmpeg.org/download.html) and add to `PATH`.

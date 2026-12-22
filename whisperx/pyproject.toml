@@ -1,0 +1,23 @@
+# Separate environment: WhisperX needs a newer PyTorch than the main script.
+[project]
+name = "yt-transcriber-whisperx"
+version = "0.1.0"
+requires-python = ">=3.12, <3.13"
+
+dependencies = [
+    "whisperx==3.8.6",
+    "torch~=2.8.0",
+    "torchaudio~=2.8.0",
+    "torchvision~=0.23.0",
+    "yt-dlp[default]",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cuda" }
+torchaudio = { index = "pytorch-cuda" }
+torchvision = { index = "pytorch-cuda" }
