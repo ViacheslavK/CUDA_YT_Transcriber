@@ -17,63 +17,26 @@ Downloads audio, transcribes with Whisper, saves a clean `.txt` per video — na
 
 ---
 
-## Requirements
+## Installation and usage
 
-- Python 3.12
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) — must be on `PATH`
-- [ffmpeg](https://ffmpeg.org/download.html) — must be on `PATH`
-- NVIDIA GPU + CUDA driver (optional but strongly recommended)
+`parallel_files_fast.py` saves `transcripts/<video title>.txt`, without speaker labels (for those, see [Speaker labels](#speaker-labels-diarization)). It needs Python 3.12, and an NVIDIA GPU is optional but strongly recommended.
 
----
-
-## Installation
-
-It is recommended to use a virtual environment to keep the system clean.
+1. Install yt-dlp: `winget install yt-dlp.yt-dlp` (it also installs ffmpeg and Deno), then open a new terminal.
+2. Install [uv](https://docs.astral.sh/uv/).
+3. Run from the project root (the first run downloads several GB):
 
 ```powershell
-# Create project folder and virtual environment
-mkdir YT_Transcriber
-cd YT_Transcriber
-python -m venv .venv
-
-# Activate
-.\.venv\Scripts\activate        # Windows
-# source .venv/bin/activate     # Linux / macOS
-
-# Install dependencies
-pip install faster-whisper
-
-# For CUDA support (NVIDIA GPU) — check your CUDA version first:
-nvidia-smi                      # look for "CUDA Version: XX.X"
-
-# Install PyTorch with CUDA 12.x (recommended for driver >= 525)
-pip install torch --index-url https://download.pytorch.org/whl/cu121
-
-# Verify GPU is available
-python -c "import torch; print(torch.cuda.is_available())"
-# Expected output: True
+uv run python parallel_files_fast.py "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-> **Note:** PyTorch download is ~2.5 GB — this is normal.
-
-If you use [uv](https://docs.astral.sh/uv/), `uv sync` installs the same dependencies from `pyproject.toml`.
-
----
-
-## Usage
+For batch mode, pass a file instead of a URL:
 
 ```powershell
-# Activate venv first (if not already active)
-.\.venv\Scripts\activate
+# one URL per line in a .txt file
+uv run python parallel_files_fast.py links.txt
 
-# Single video
-python parallel_files_fast.py "https://www.youtube.com/watch?v=VIDEO_ID"
-
-# Batch — one URL per line in a .txt file
-python parallel_files_fast.py links.txt
-
-# Batch — first column of a .csv file
-python parallel_files_fast.py links.csv
+# first column of a .csv file
+uv run python parallel_files_fast.py links.csv
 ```
 
 **`links.txt` format:**
@@ -86,6 +49,24 @@ https://www.youtube.com/watch?v=bbb
 Output transcripts are saved to `transcripts/<video title>.txt` (characters that are unsafe in file names become `_`).
 Start and end times, the URL and the settings of each run are appended to `transcripts/transcribing_log.txt`.
 Paths are relative to the folder you run the script from.
+
+### Without uv
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\activate        # Windows
+# source .venv/bin/activate     # Linux / macOS
+
+pip install faster-whisper "av<19"
+
+# PyTorch with CUDA 12.x (driver >= 525); about 2.5 GB
+pip install torch --index-url https://download.pytorch.org/whl/cu121
+
+# Should print True
+python -c "import torch; print(torch.cuda.is_available())"
+
+python parallel_files_fast.py "https://www.youtube.com/watch?v=VIDEO_ID"
+```
 
 ---
 
@@ -218,10 +199,10 @@ setx HF_HOME D:\ProgramData\huggingface
 ## Troubleshooting
 
 **`ModuleNotFoundError: No module named 'faster_whisper'`**  
-Activate the virtual environment first: `.\.venv\Scripts\activate`
+Run the script with `uv run`, or activate the virtual environment first: `.\.venv\Scripts\activate`
 
 **`Device: CPU` shown at startup despite having a GPU**  
-The script picks the device with `torch.cuda.is_available()`, so this usually means a CPU-only PyTorch build. Verify: `python -c "import torch; print(torch.cuda.is_available())"`, and reinstall with the CUDA index URL above if it prints `False`.
+The script picks the device with `torch.cuda.is_available()`, so this usually means a CPU-only PyTorch build. Verify: `python -c "import torch; print(torch.cuda.is_available())"`, and reinstall with the CUDA index URL from [Without uv](#without-uv) if it prints `False`.
 
 **Out-of-memory error on GPU**  
 Check VRAM usage with `nvidia-smi`, close heavy applications (browser, games), or use a smaller model.

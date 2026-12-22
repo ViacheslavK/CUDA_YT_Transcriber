@@ -5,6 +5,8 @@ requires-python = ">=3.12, <3.13"
 
 dependencies = [
     "faster-whisper>=1.2.1",
+    # PyAV 19 dropped an argument that faster-whisper 1.2.1 still passes
+    "av<19",
     "torch>=2.5.1",
 ]
 
