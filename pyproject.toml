@@ -7,12 +7,12 @@ dependencies = [
     "faster-whisper>=1.2.1",
     # PyAV 19 dropped an argument that faster-whisper 1.2.1 still passes
     "av<19",
-    "torch>=2.5.1",
+    "torch>=2.13.0",
 ]
 
 [[tool.uv.index]]
 name = "pytorch-cuda"
-url = "https://download.pytorch.org/whl/cu121"
+url = "https://download.pytorch.org/whl/cu126"
 explicit = true
 
 [tool.uv.sources]
