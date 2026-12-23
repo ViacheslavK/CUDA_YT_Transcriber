@@ -60,7 +60,7 @@ python -m venv .venv
 pip install faster-whisper "av<19"
 
 # PyTorch with CUDA 12.x (driver >= 525); about 2.5 GB
-pip install torch --index-url https://download.pytorch.org/whl/cu121
+pip install torch --index-url https://download.pytorch.org/whl/cu126
 
 # Should print True
 python -c "import torch; print(torch.cuda.is_available())"
@@ -160,7 +160,7 @@ The scripts in `whisperx/` are alternatives to the main script.
 
 ### Speaker labels (diarization)
 
-`parallel_files_whisperx_token.py` marks who is speaking and saves `transcripts/<video title>_speakers.txt`. It has its own environment (`whisperx/pyproject.toml`), because WhisperX needs a newer PyTorch than the main script.
+`parallel_files_whisperx_token.py` marks who is speaking and saves `transcripts/<video title>_speakers.txt`. It has its own environment (`whisperx/pyproject.toml`), because WhisperX needs a different PyTorch version than the main script.
 
 1. Install ffmpeg: `winget install Gyan.FFmpeg.Shared`, then open a new terminal. Install [Node.js](https://nodejs.org/) too if you don't have it: yt-dlp uses it for YouTube. yt-dlp itself comes with this environment.
 2. Accept the terms of [pyannote/speaker-diarization-community-1](https://huggingface.co/pyannote/speaker-diarization-community-1) and create a [Read token](https://huggingface.co/settings/tokens).

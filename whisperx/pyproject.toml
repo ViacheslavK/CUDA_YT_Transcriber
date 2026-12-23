@@ -1,4 +1,4 @@
-# Separate environment: WhisperX needs a newer PyTorch than the main script.
+# Separate environment: WhisperX pins a different PyTorch version than the main script.
 [project]
 name = "yt-transcriber-whisperx"
 version = "0.1.0"
